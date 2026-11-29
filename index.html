@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#1976d2">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>ВентКалькулятор — Расчёт и замеры</title>
+    <link rel="manifest" href="manifest.json">
+    <style>
+        :root { --primary: #1976d2; --primary-dark: #115293; --bg: #f4f6f8; --card: #ffffff; --text: #212b36; --border: #dfe3e8; --danger: #d32f2f; --success: #2e7d32; }
+        * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { margin: 0; padding: 12px; background: var(--bg); color: var(--text); }
+        .container { max-width: 540px; margin: 0 auto; }
+        .card { background: var(--card); border-radius: 12px; padding: 16px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+        h1 { font-size: 1.25rem; margin: 0 0 14px; text-align: center; color: var(--primary); }
+        h2 { font-size: 1.05rem; margin: 0 0 12px; display: flex; justify-content: space-between; align-items: center; }
+        .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+        .tab { flex: 1; padding: 12px; border: 2px solid var(--border); border-radius: 8px; background: #fff; font-size: 1rem; font-weight: 600; cursor: pointer; text-align: center; }
+        .tab.active { border-color: var(--primary); background: #e3f2fd; color: var(--primary); }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+        .field { display: flex; flex-direction: column; }
+        .field.full { grid-column: span 2; }
+        label { font-size: 0.85rem; color: #637381; margin-bottom: 4px; font-weight: 500; }
+        input { width: 100%; padding: 12px; border: 1.5px solid var(--border); border-radius: 8px; font-size: 1.05rem; outline: none; }
+        input:focus { border-color: var(--primary); }
+        .info-bar { background: #f9fafb; padding: 8px 12px; border-radius: 6px; font-size: 0.88rem; color: #454f5b; margin-bottom: 12px; display: flex; justify-content: space-between; }
+        .hint { font-size: 0.78rem; color: #637381; margin-top: 4px; }
+        .btn { width: 100%; padding: 13px; border: none; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; }
+        .btn-primary { background: var(--primary); color: #fff; }
+        .btn-primary:active { background: var(--primary-dark); }
+        .btn-success { background: var(--success); color: #fff; margin-bottom: 8px; }
+        .btn-outline { background: transparent; border: 1.5px solid var(--border); color: var(--text); }
+        .btn-danger-text { background: none; border: none; color: var(--danger); font-size: 0.85rem; cursor: pointer; padding: 4px 8px; }
+        .table-wrap { overflow-x: auto; margin-bottom: 12px; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+        th, td { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: left; }
+        th { color: #637381; font-weight: 600; }
+        .empty-msg { text-align: center; color: #919eab; padding: 16px 0; font-size: 0.9rem; }
+        .del-row { color: var(--danger); font-weight: bold; cursor: pointer; border: none; background: none; font-size: 1.1rem; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="card">
+        <h1>Расчёт расхода (скорости)</h1>
+        <div class="tabs">
+            <div class="tab active" id="tab-Krug" onclick="setShape('Krug')">Круг</div>
+            <div class="tab" id="tab-Pram" onclick="setShape('Pram')">Прямоугольник</div>
+        </div>
+        <div class="grid">
+            <div class="field full" id="field-d1">
+                <label id="label-d1">Диаметр, мм</label>
+                <input type="number" id="Razm1" inputmode="decimal" placeholder="мм">
+            </div>
+            <div class="field" id="field-d2" style="display: none;">
+                <label>Размер 2, мм</label>
+                <input type="number" id="Razm2" inputmode="decimal" placeholder="мм">
+            </div>
+        </div>
+        <div class="info-bar">
+            <span>Площадь сечения (F):</span>
+            <strong id="area-val">0.0000 м²</strong>
+        </div>
+        <div class="grid">
+            <div class="field full">
+                <label>Скорость (м/с) или давления через пробел (Па)</label>
+                <input type="text" id="Speed" placeholder="Напр.: 4.5 или 15 18 16 0.72">
+                <div class="hint" id="calc-speed-hint"></div>
+            </div>
+            <div class="field full">
+                <label>Расход, м³/ч</label>
+                <input type="number" id="Potok" inputmode="decimal" placeholder="м³/ч">
+            </div>
+        </div>
+        <div class="grid" style="margin-top: 8px;">
+            <div class="field full">
+                <label>Точка замера / Помещение (необязательно)</label>
+                <input type="text" id="point-name" placeholder="Напр.: П1, решетка 1">
+            </div>
+        </div>
+        <button class="btn btn-primary" onclick="saveMeasurement()">+ Сохранить замер в журнал</button>
+    </div>
+
+    <div class="card">
+        <h2>
+            <span>Журнал замеров (<span id="count">0</span>)</span>
+            <button class="btn-danger-text" onclick="clearAll()">Очистить всё</button>
+        </h2>
+        <div class="table-wrap" id="table-container">
+            <div class="empty-msg">Список замеров пока пуст</div>
+        </div>
+        <div id="export-actions" style="display: none;">
+            <div class="field" style="margin-bottom: 10px;">
+                <label>E-mail получателя (сохраняется автоматически)</label>
+                <input type="email" id="email-to" placeholder="engineer@example.ru" onchange="saveEmail()">
+            </div>
+            <button class="btn btn-success" onclick="sendEmail()">Отправить на E-mail</button>
+            <button class="btn btn-outline" onclick="copyReport()">Скопировать отчёт в буфер</button>
+        </div>
+    </div>
+</div>
+<script>
+    let currentShape = "Krug";
+    const Razm1Element = document.getElementById("Razm1");
+    const Razm2Element = document.getElementById("Razm2");
+    const SpeedElement = document.getElementById("Speed");
+    const PotokElement = document.getElementById("Potok");
+    const speedHint = document.getElementById("calc-speed-hint");
+
+    let F = 0, Sum = 0, Last = "Potok", computedSpeed = 0;
+    let measurements = JSON.parse(localStorage.getItem('vent_measurements') || '[]');
+    document.getElementById('email-to').value = localStorage.getItem('vent_email') || '';
+
+    function calcArea() {
+        const r1 = Number(Razm1Element.value) || 0;
+        const r2 = Number(Razm2Element.value) || 0;
+        F = (currentShape === "Krug") ? (3.1415 * r1 * r1 / 4000000) : (r1 * r2 / 1000000);
+        document.getElementById('area-val').textContent = F.toFixed(4) + ' м²';
+        return F;
+    }
+
+    function calculatePotokFromSpeed() {
+        calcArea();
+        const rawVal = SpeedElement.value.trim().replace(/,/g, '.');
+        if (rawVal === "") { PotokElement.value = ""; speedHint.textContent = ""; computedSpeed = 0; return; }
+
+        if (rawVal.includes(" ")) {
+            Sum = 0;
+            const massive = rawVal.split(/\s+/).filter(item => item !== "");
+            if (massive.length === 0) return;
+            const lastNum = Number(massive[massive.length - 1]);
+            if (lastNum < 1 && massive.length > 1) {
+                for (let i = 0; i < massive.length - 1; i++) Sum += Number(massive[i]);
+                Sum = 4.04 * Math.sqrt(lastNum * (Sum / (massive.length - 1)));
+            } else {
+                for (let i = 0; i < massive.length; i++) Sum += Number(massive[i]);
+                Sum = 4.04 * Math.sqrt(0.4 * (Sum / massive.length));
+            }
+            computedSpeed = isNaN(Sum) ? 0 : Sum;
+            speedHint.textContent = `Расчётная скорость по замерам: ${computedSpeed.toFixed(2)} м/с`;
+            PotokElement.value = isNaN(Sum) ? "" : Math.round(F * Sum * 3600);
+        } else {
+            const v = Number(rawVal);
+            computedSpeed = isNaN(v) ? 0 : v;
+            speedHint.textContent = "";
+            PotokElement.value = isNaN(v) ? "" : Math.round(F * v * 3600);
+        }
+    }
+
+    function calculateSpeedFromPotok() {
+        calcArea();
+        speedHint.textContent = "";
+        if (F > 0 && PotokElement.value !== "") {
+            Sum = Number(PotokElement.value) / F / 3600;
+            computedSpeed = Sum;
+            SpeedElement.value = Sum.toFixed(2);
+        } else { SpeedElement.value = ""; computedSpeed = 0; }
+    }
+
+    function setShape(shape) {
+        currentShape = shape;
+        document.getElementById('tab-Krug').classList.toggle('active', shape === 'Krug');
+        document.getElementById('tab-Pram').classList.toggle('active', shape === 'Pram');
+        const fieldD2 = document.getElementById('field-d2'), fieldD1 = document.getElementById('field-d1'), labelD1 = document.getElementById('label-d1');
+        if (shape === 'Krug') { fieldD2.style.display = 'none'; fieldD1.classList.add('full'); labelD1.textContent = 'Диаметр, мм'; }
+        else { fieldD2.style.display = 'flex'; fieldD1.classList.remove('full'); labelD1.textContent = 'Размер 1, мм'; }
+        recalcOnDimensionChange();
+    }
+
+    function recalcOnDimensionChange() { (Last === "Speed") ? calculateSpeedFromPotok() : calculatePotokFromSpeed(); }
+
+    SpeedElement.addEventListener("input", () => { calculatePotokFromSpeed(); Last = "Potok"; });
+    PotokElement.addEventListener("input", () => { calculateSpeedFromPotok(); Last = "Speed"; });
+    Razm1Element.addEventListener("input", recalcOnDimensionChange);
+    Razm2Element.addEventListener("input", () => { if (currentShape === "Pram") recalcOnDimensionChange(); });
+
+    function saveMeasurement() {
+        const r1 = Number(Razm1Element.value), r2 = Number(Razm2Element.value), flow = Number(PotokElement.value);
+        const rawSpeedInput = SpeedElement.value.trim();
+        const point = document.getElementById('point-name').value.trim() || `Точка #${measurements.length + 1}`;
+        if (!r1 || (currentShape === 'Pram' && !r2) || rawSpeedInput === "" || isNaN(flow)) { alert('Заполните размеры, скорость (давления) и расход.'); return; }
+
+        const sizeStr = currentShape === 'Krug' ? `Ø${r1}` : `${r1}×${r2}`;
+        const timeStr = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+        measurements.push({ id: Date.now(), time: timeStr, point, size: sizeStr, speed: computedSpeed.toFixed(2), rawInput: rawSpeedInput.includes(" ") ? rawSpeedInput : "", flow: Math.round(flow) });
+        localStorage.setItem('vent_measurements', JSON.stringify(measurements));
+        document.getElementById('point-name').value = '';
+        renderTable();
+    }
+
+    function deleteRow(id) { measurements = measurements.filter(m => m.id !== id); localStorage.setItem('vent_measurements', JSON.stringify(measurements)); renderTable(); }
+    function clearAll() { if (measurements.length && confirm('Удалить все замеры?')) { measurements = []; localStorage.setItem('vent_measurements', '[]'); renderTable(); } }
+
+    function renderTable() {
+        const container = document.getElementById('table-container'), actions = document.getElementById('export-actions');
+        document.getElementById('count').textContent = measurements.length;
+        if (!measurements.length) { container.innerHTML = '<div class="empty-msg">Список замеров пока пуст</div>'; actions.style.display = 'none'; return; }
+        actions.style.display = 'block';
+        let totalFlow = 0, html = `<table><thead><tr><th>Точка</th><th>Сечение</th><th>V, м/с</th><th>L, м³/ч</th><th></th></tr></thead><tbody>`;
+        measurements.forEach(m => {
+            totalFlow += m.flow;
+            const rawNote = m.rawInput ? `<br><small style="color:#888">Па: ${m.rawInput}</small>` : '';
+            html += `<tr><td><strong>${m.point}</strong><br><small style="color:#888">${m.time}</small></td><td>${m.size}</td><td>${m.speed}${rawNote}</td><td><strong>${m.flow}</strong></td><td><button class="del-row" onclick="deleteRow(${m.id})">×</button></td></tr>`;
+        });
+        html += `<tr style="background:#f9fafb;font-weight:bold;"><td colspan="3">Итого расход:</td><td colspan="2">${totalFlow} м³/ч</td></tr></tbody></table>`;
+        container.innerHTML = html;
+    }
+
+    function saveEmail() { localStorage.setItem('vent_email', document.getElementById('email-to').value.trim()); }
+
+    function buildReportText() {
+        const dateStr = new Date().toLocaleDateString('ru-RU');
+        let text = `Протокол замеров вентиляции от ${dateStr}\n\n`, totalFlow = 0;
+        measurements.forEach((m, i) => {
+            totalFlow += m.flow;
+            const rawInfo = m.rawInput ? ` [замеры Па: ${m.rawInput}]` : '';
+            text += `${i + 1}. ${m.point} (${m.time}) | Сечение: ${m.size} мм | V = ${m.speed} м/с${rawInfo} | L = ${m.flow} м³/ч\n`;
+        });
+        return text + `\nСуммарный расход: ${totalFlow} м³/ч`;
+    }
+
+    function sendEmail() {
+        const email = document.getElementById('email-to').value.trim();
+        const subject = encodeURIComponent(`Замеры вентиляции (${new Date().toLocaleDateString('ru-RU')})`);
+        window.location.href = `mailto:${email}?subject=${subject}&body=${encodeURIComponent(buildReportText())}`;
+    }
+
+    function copyReport() { navigator.clipboard.writeText(buildReportText()).then(() => alert('Отчёт скопирован!')); }
+
+    setShape('Krug');
+    renderTable();
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
