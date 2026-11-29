@@ -1,4 +1,5 @@
 {
+  "id": "vent-calc-app-v2",
   "name": "ВентКалькулятор",
   "short_name": "ВентРасчёт",
   "start_url": "./index.html",
@@ -6,5 +7,13 @@
   "display": "standalone",
   "background_color": "#f4f6f8",
   "theme_color": "#1976d2",
-  "orientation": "portrait"
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='100' fill='%231976d2'/%3E%3Ccircle cx='256' cy='256' r='160' fill='none' stroke='%23fff' stroke-width='28'/%3E%3Cpath d='M256 120c35 0 60 35 45 75-10 25-35 45-45 61 16-10 36-35 61-45 40-15 75 10 75 45s-35 60-75 45c-25-10-45-35-61-45 10 16 35 36 45 61 15 40-10 75-45 75s-60-35-45-75c10-25 35-45 45-61-16 10-36 35-61 45-40 15-75-10-75-45s35-60 75-45c25 10 45 35 61 45-10-16-35-36-45-61-15-40 10-75 45-75z' fill='%23fff'/%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
 }
